@@ -1,28 +1,47 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, Pressable, ScrollView } from 'react-native';
-import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/themed-text-input';
 import { ThemedView } from '@/components/themed-view';
-import { Exercise } from '@/lib/types';
+import { errorMessage } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import { getExercises } from '@/lib/exercises-api';
-import { createRoutine } from '@/lib/routines-api';
+import { createRoutine, deleteRoutine, getRoutine, updateRoutine } from '@/lib/routines-api';
+import { Exercise } from '@/lib/types';
+import { checkText } from '@/lib/validate';
 
 // The routine builder: a name, a description, and exercises picked in order.
 // Tap an exercise in "Your exercises" to add it to the end of the routine.
 // In the routine, ↑ moves an exercise earlier and ✕ takes it out.
+// Opened with ?id=3 it edits routine 3 instead (and can delete it).
 export default function CreateRoutineScreen() {
+    const params = useLocalSearchParams<{ id?: string }>();
+    const editId = params.id ? Number(params.id) : null;
+
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [library, setLibrary] = useState<Exercise[]>([]);   // all the coach's exercises
     const [picked, setPicked] = useState<Exercise[]>([]);     // the routine, in order
     const [error, setError] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [loading, setLoading] = useState(true);
 
-    // Load the coach's exercises once, when the screen opens.
+    // Load the coach's exercises (and, when editing, the routine) once.
     useEffect(() => {
-        getExercises()
-            .then(setLibrary)
-            .catch((e) => setError(e instanceof Error ? e.message : 'Could not load exercises'));
-    }, []);
+        const loads: Promise<unknown>[] = [getExercises().then(setLibrary)];
+        if (editId !== null) {
+            loads.push(getRoutine(editId).then((routine) => {
+                setName(routine.name);
+                setDescription(routine.description);
+                setPicked(routine.exercises);
+            }));
+        }
+        Promise.all(loads)
+            .catch((e) => setError(errorMessage(e, 'Could not load')))
+            .finally(() => setLoading(false));
+    }, [editId]);
 
     // The server doesn't allow the same exercise twice, so hide ones already picked.
     const available = library.filter((exercise) => !picked.some((p) => p.id === exercise.id));
@@ -44,37 +63,59 @@ export default function CreateRoutineScreen() {
     }
 
     async function save() {
+        const problem = checkText(name, 'Name', 100) || checkText(description, 'Description', 500)
+            || (picked.length === 0 ? 'Add at least one exercise.' : '');
+        if (problem) return setError(problem);
+
+        const body = {
+            name: name.trim(),
+            description: description.trim(),
+            exerciseIds: picked.map((exercise) => exercise.id),
+        };
         try {
+            setSaving(true);
             setError('');
-            if (picked.length === 0) {
-                setError('Add at least one exercise.');
-                return;
+            if (editId === null) {
+                await createRoutine(body);
+            } else {
+                await updateRoutine(editId, body);
             }
-            await createRoutine({
-                name: name.trim(),
-                description: description.trim(),
-                exerciseIds: picked.map((exercise) => exercise.id),
-            });
             router.back();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Could not save');
+            setError(errorMessage(e, 'Could not save'));
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function deleteThis() {
+        if (editId === null) return;
+        const ok = await confirmAction('Delete routine?', `"${name}" will be deleted.`);
+        if (!ok) return;
+        try {
+            setSaving(true);
+            setError('');
+            await deleteRoutine(editId);
+            router.back();
+        } catch (e) {
+            setError(errorMessage(e, 'Could not delete'));   // e.g. still used by a schedule
+        } finally {
+            setSaving(false);
         }
     }
 
     return (
         <ThemedView style={styles.screen}>
+            <Stack.Screen options={{ title: editId === null ? 'New routine' : 'Edit routine' }} />
             <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-                <TextInput
-                    style={styles.input}
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Name"
-                />
-                <TextInput
-                    style={styles.input}
+                {loading ? <ThemedText>Loading…</ThemedText> : null}
+
+                <ThemedTextInput value={name} onChangeText={setName} placeholder="Name (e.g. Leg Day)" maxLength={100} />
+                <ThemedTextInput
                     value={description}
                     onChangeText={setDescription}
                     placeholder="Description"
+                    maxLength={500}
                 />
 
                 <ThemedText type="subtitle">Routine ({picked.length})</ThemedText>
@@ -101,40 +142,33 @@ export default function CreateRoutineScreen() {
                         <ThemedText>+ {exercise.name}</ThemedText>
                     </Pressable>
                 ))}
+                {!loading && library.length === 0 ? (
+                    <ThemedText style={styles.hint}>You have no exercises yet. Make some in the Exercises tab first.</ThemedText>
+                ) : null}
                 {library.length > 0 && available.length === 0 ? (
                     <ThemedText style={styles.hint}>All your exercises are in this routine.</ThemedText>
                 ) : null}
 
-                <Pressable style={styles.button} onPress={save}>
-                    <ThemedText>Save</ThemedText>
+                <Pressable style={[styles.button, saving && styles.busy]} onPress={save} disabled={saving || loading}>
+                    <ThemedText>{saving ? 'Saving…' : 'Save'}</ThemedText>
                 </Pressable>
 
-                {error ? <ThemedText>{error}</ThemedText> : null}
+                {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
+
+                {editId !== null ? (
+                    <Pressable style={[styles.deleteButton, saving && styles.busy]} onPress={deleteThis} disabled={saving || loading}>
+                        <ThemedText>Delete routine</ThemedText>
+                    </Pressable>
+                ) : null}
             </ScrollView>
         </ThemedView>
     );
 }
 
 const styles = StyleSheet.create({
-    screen: {
-        flex: 1,
-    },
-    container: {
-        flexGrow: 1,
-        padding: 16,
-        paddingTop: 130,
-        gap: 12,
-    },
-    input: {
-        color: 'white',
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
-        padding: 12,
-    },
-    hint: {
-        opacity: 0.6,
-    },
+    screen: { flex: 1 },
+    container: { flexGrow: 1, padding: 16, paddingTop: 130, paddingBottom: 60, gap: 12 },
+    hint: { opacity: 0.6 },
     pickedRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -144,26 +178,11 @@ const styles = StyleSheet.create({
         borderColor: '#3b82f6',
         borderRadius: 8,
     },
-    grow: {
-        flex: 1,
-    },
-    smallButton: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 6,
-    },
-    libraryRow: {
-        padding: 12,
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
-    },
-    button: {
-        backgroundColor: '#3b82f6',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center',
-    },
+    grow: { flex: 1 },
+    smallButton: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'gray', borderRadius: 6 },
+    libraryRow: { padding: 12, borderWidth: 1, borderColor: 'gray', borderRadius: 8 },
+    button: { backgroundColor: '#3b82f6', padding: 14, borderRadius: 8, alignItems: 'center' },
+    deleteButton: { backgroundColor: '#ef4444', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24 },
+    busy: { opacity: 0.6 },
+    error: { color: '#ef4444' },
 });

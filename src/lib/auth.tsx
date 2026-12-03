@@ -31,9 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState(true);
 
     function signIn(accessToken: string) {
-        setAuthToken(accessToken);   // api.ts now attaches it to every request
-        setToken(accessToken);       // flips isLoggedIn, so the app shows the tabs
-        saveToken(accessToken).catch(() => {});   // remember it for next time
+        setAuthToken(accessToken);   
+        setToken(accessToken);       
+        saveToken(accessToken).catch(() => {});   
     }
 
     function signOut() {

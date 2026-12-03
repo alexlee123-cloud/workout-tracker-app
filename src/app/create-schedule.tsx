@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, Pressable, ScrollView } from 'react-native';
-import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/themed-text-input';
 import { ThemedView } from '@/components/themed-view';
-import { DayOfWeek, Routine } from '@/lib/types';
+import { errorMessage } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import { DAYS, DAY_LABELS } from '@/lib/days';
 import { getRoutines } from '@/lib/routines-api';
-import { createSchedule } from '@/lib/schedules-api';
+import { createSchedule, deleteSchedule, getSchedule, updateSchedule } from '@/lib/schedules-api';
+import { DayOfWeek, Routine } from '@/lib/types';
+import { checkText } from '@/lib/validate';
 
 // The schedule builder: a name, a description, and a routine for each weekday.
-// Tap a day to open its choices, then pick a routine or Rest.
-// The schedule repeats every week.
+// Tap a day to open its choices, then pick a routine or Rest. The schedule repeats every week.
+// Opened with ?id=2 it edits schedule 2 instead (and can delete it).
 export default function CreateScheduleScreen() {
+    const params = useLocalSearchParams<{ id?: string }>();
+    const editId = params.id ? Number(params.id) : null;
+
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [routines, setRoutines] = useState<Routine[]>([]);
@@ -19,12 +27,28 @@ export default function CreateScheduleScreen() {
     const [routineIdsByDay, setRoutineIdsByDay] = useState<Partial<Record<DayOfWeek, number>>>({});
     const [openDay, setOpenDay] = useState<DayOfWeek | null>(null);   // the day whose choices are showing
     const [error, setError] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        getRoutines()
-            .then(setRoutines)
-            .catch((e) => setError(e instanceof Error ? e.message : 'Could not load routines'));
-    }, []);
+        const loads: Promise<unknown>[] = [getRoutines().then(setRoutines)];
+        if (editId !== null) {
+            loads.push(getSchedule(editId).then((schedule) => {
+                setName(schedule.name);
+                setDescription(schedule.description);
+                // The server sends whole routines per day; the form only needs their ids.
+                const ids: Partial<Record<DayOfWeek, number>> = {};
+                for (const day of DAYS) {
+                    const routine = schedule.routinesByDay[day];
+                    if (routine) ids[day] = routine.id;
+                }
+                setRoutineIdsByDay(ids);
+            }));
+        }
+        Promise.all(loads)
+            .catch((e) => setError(errorMessage(e, 'Could not load')))
+            .finally(() => setLoading(false));
+    }, [editId]);
 
     // Put a routine on a day, or pass null to make it a rest day.
     function pick(day: DayOfWeek, routineId: number | null) {
@@ -43,37 +67,59 @@ export default function CreateScheduleScreen() {
     }
 
     async function save() {
+        const problem = checkText(name, 'Name', 100) || checkText(description, 'Description', 500)
+            || (Object.keys(routineIdsByDay).length === 0 ? 'Put a routine on at least one day.' : '');
+        if (problem) return setError(problem);
+
+        const body = { name: name.trim(), description: description.trim(), routineIdsByDay };
         try {
+            setSaving(true);
             setError('');
-            await createSchedule({
-                name: name.trim(),
-                description: description.trim(),
-                routineIdsByDay,
-            });
+            if (editId === null) {
+                await createSchedule(body);
+            } else {
+                await updateSchedule(editId, body);
+            }
             router.back();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Could not save');
+            setError(errorMessage(e, 'Could not save'));
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function deleteThis() {
+        if (editId === null) return;
+        const ok = await confirmAction('Delete schedule?', `"${name}" will be deleted.`);
+        if (!ok) return;
+        try {
+            setSaving(true);
+            setError('');
+            await deleteSchedule(editId);
+            router.back();
+        } catch (e) {
+            setError(errorMessage(e, 'Could not delete'));   // e.g. a group still uses it
+        } finally {
+            setSaving(false);
         }
     }
 
     return (
         <ThemedView style={styles.screen}>
+            <Stack.Screen options={{ title: editId === null ? 'New schedule' : 'Edit schedule' }} />
             <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-                <TextInput
-                    style={styles.input}
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Name"
-                />
-                <TextInput
-                    style={styles.input}
+                {loading ? <ThemedText>Loading…</ThemedText> : null}
+
+                <ThemedTextInput value={name} onChangeText={setName} placeholder="Name (e.g. Off-season)" maxLength={100} />
+                <ThemedTextInput
                     value={description}
                     onChangeText={setDescription}
                     placeholder="Description"
+                    maxLength={500}
                 />
 
                 <ThemedText type="subtitle">Week</ThemedText>
-                {routines.length === 0 && !error ? (
+                {!loading && routines.length === 0 && !error ? (
                     <ThemedText style={styles.hint}>Make a routine first, then come back.</ThemedText>
                 ) : null}
 
@@ -109,74 +155,35 @@ export default function CreateScheduleScreen() {
                     </ThemedView>
                 ))}
 
-                <Pressable style={styles.button} onPress={save}>
-                    <ThemedText>Save</ThemedText>
+                <Pressable style={[styles.button, saving && styles.busy]} onPress={save} disabled={saving || loading}>
+                    <ThemedText>{saving ? 'Saving…' : 'Save'}</ThemedText>
                 </Pressable>
 
-                {error ? <ThemedText>{error}</ThemedText> : null}
+                {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
+
+                {editId !== null ? (
+                    <Pressable style={[styles.deleteButton, saving && styles.busy]} onPress={deleteThis} disabled={saving || loading}>
+                        <ThemedText>Delete schedule</ThemedText>
+                    </Pressable>
+                ) : null}
             </ScrollView>
         </ThemedView>
     );
 }
 
 const styles = StyleSheet.create({
-    screen: {
-        flex: 1,
-    },
-    container: {
-        flexGrow: 1,
-        padding: 16,
-        paddingTop: 130,
-        gap: 12,
-    },
-    input: {
-        color: 'white',
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
-        padding: 12,
-    },
-    hint: {
-        opacity: 0.5,
-    },
-    dayBlock: {
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
-    },
-    dayRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        padding: 12,
-    },
-    dayLabel: {
-        width: 40,
-        fontWeight: 'bold',
-    },
-    grow: {
-        flex: 1,
-    },
-    choices: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 8,
-        paddingHorizontal: 12,
-        paddingBottom: 12,
-    },
-    chip: {
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
-        padding: 10,
-    },
-    chipSelected: {
-        backgroundColor: '#3b82f6',
-    },
-    button: {
-        backgroundColor: '#3b82f6',
-        padding: 14,
-        borderRadius: 8,
-        alignItems: 'center',
-    },
+    screen: { flex: 1 },
+    container: { flexGrow: 1, padding: 16, paddingTop: 130, paddingBottom: 60, gap: 12 },
+    hint: { opacity: 0.5 },
+    dayBlock: { borderWidth: 1, borderColor: 'gray', borderRadius: 8 },
+    dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+    dayLabel: { width: 40, fontWeight: 'bold' },
+    grow: { flex: 1 },
+    choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
+    chip: { borderWidth: 1, borderColor: 'gray', borderRadius: 8, padding: 10 },
+    chipSelected: { backgroundColor: '#3b82f6' },
+    button: { backgroundColor: '#3b82f6', padding: 14, borderRadius: 8, alignItems: 'center' },
+    deleteButton: { backgroundColor: '#ef4444', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24 },
+    busy: { opacity: 0.6 },
+    error: { color: '#ef4444' },
 });

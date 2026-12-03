@@ -43,10 +43,18 @@ export default function SchedulesScreen() {
                 <ThemedText>+ New schedule</ThemedText>
             </Pressable>
 
+            <ThemedText style={styles.hint}>Tap one to edit or delete it.</ThemedText>
+
             <FlatList
                 data={schedules}
                 keyExtractor={(item) => String(item.id)}
-                renderItem={({ item }) => <ScheduleCard schedule={item} />}
+                renderItem={({ item }) => (
+                    // Tap a card to edit (or delete) it: same form as "New", opened with the id.
+                    <Pressable onPress={() => router.push({ pathname: '/create-schedule', params: { id: String(item.id) } })}>
+                        <ScheduleCard schedule={item} />
+                    </Pressable>
+                )}
+                contentContainerStyle={{ paddingBottom: 120 }}
                 refreshing={refreshing}
                 onRefresh={onRefresh}
                 ListEmptyComponent={
@@ -58,6 +66,10 @@ export default function SchedulesScreen() {
 }
 
 const styles = StyleSheet.create({
+    hint: {
+        opacity: 0.6,
+        marginBottom: 8,
+    },
     container: {
         flex: 1,
         paddingTop: 80,

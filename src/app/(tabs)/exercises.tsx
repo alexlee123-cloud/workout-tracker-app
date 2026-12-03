@@ -46,12 +46,18 @@ export default function ExercisesScreen(){
                 <ThemedText>+ New exercise</ThemedText>
             </Pressable>
 
+            <ThemedText style={styles.hint}>Tap one to edit or delete it.</ThemedText>
+
             <FlatList
                 data={exercises}
                 keyExtractor={(item) => String(item.id)} // a unique key per row (ids!)
                 renderItem={({ item }) => (
-                    <ExerciseCard exercise={item} />
+                    // Tap a card to edit (or delete) it: same form as "New", opened with the id.
+                    <Pressable onPress={() => router.push({ pathname: '/create-exercise', params: { id: String(item.id) } })}>
+                        <ExerciseCard exercise={item} />
+                    </Pressable>
                 )}
+                contentContainerStyle={{ paddingBottom: 120 }}
                 refreshing={refreshing}
                 onRefresh={onRefresh}
                 ListEmptyComponent={
@@ -63,6 +69,10 @@ export default function ExercisesScreen(){
 }
 
 const styles = StyleSheet.create({
+    hint: {
+        opacity: 0.6,
+        marginBottom: 8,
+    },
         container: {
         flex: 1,
         paddingTop: 80,

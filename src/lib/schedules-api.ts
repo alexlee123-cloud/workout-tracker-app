@@ -15,3 +15,13 @@ export async function getSchedule(id: number): Promise<Schedule> {
 export async function createSchedule(schedule: ScheduleRequest): Promise<Schedule> {
     return request<Schedule>('/api/coach/schedules', { method: 'POST', body: schedule });
 }
+
+// Replaces the schedule's name, description, and the routine on every day.
+export async function updateSchedule(id: number, schedule: ScheduleRequest): Promise<Schedule> {
+    return request<Schedule>(`/api/coach/schedules/${id}`, { method: 'PUT', body: schedule });
+}
+
+// Refused (409) while a group is using this schedule.
+export async function deleteSchedule(id: number): Promise<void> {
+    await request<unknown>(`/api/coach/schedules/${id}`, { method: 'DELETE' });
+}

@@ -126,3 +126,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 export function fakeDelay(ms = 400): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+// Turns anything thrown into text a screen can show.
+export function errorMessage(e: unknown, fallback: string): string {
+    return e instanceof Error && e.message ? e.message : fallback;
+}

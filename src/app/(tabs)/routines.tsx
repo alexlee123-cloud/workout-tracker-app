@@ -43,10 +43,18 @@ export default function RoutinesScreen() {
                 <ThemedText>+ New routine</ThemedText>
             </Pressable>
 
+            <ThemedText style={styles.hint}>Tap one to edit or delete it.</ThemedText>
+
             <FlatList
                 data={routines}
                 keyExtractor={(item) => String(item.id)}
-                renderItem={({ item }) => <RoutineCard routine={item} />}
+                renderItem={({ item }) => (
+                    // Tap a card to edit (or delete) it: same form as "New", opened with the id.
+                    <Pressable onPress={() => router.push({ pathname: '/create-routine', params: { id: String(item.id) } })}>
+                        <RoutineCard routine={item} />
+                    </Pressable>
+                )}
+                contentContainerStyle={{ paddingBottom: 120 }}
                 refreshing={refreshing}
                 onRefresh={onRefresh}
                 ListEmptyComponent={
@@ -58,6 +66,10 @@ export default function RoutinesScreen() {
 }
 
 const styles = StyleSheet.create({
+    hint: {
+        opacity: 0.6,
+        marginBottom: 8,
+    },
     container: {
         flex: 1,
         paddingTop: 80,
