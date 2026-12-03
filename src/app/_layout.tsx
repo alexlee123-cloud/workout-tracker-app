@@ -59,6 +59,10 @@ function RootNavigator() {
           name="create-group"
           options={{ headerShown: true, title: 'New group', headerBackTitle: 'Back' }}
         />
+        <Stack.Screen
+          name="athlete-detail"
+          options={{ headerShown: true, title: 'Athlete', headerBackTitle: 'Back' }}
+        />
       </Stack.Protected>
       {/* Athletes: their own tabs (today's workout, the week, account). */}
       <Stack.Protected guard={isAthlete}>

@@ -7,14 +7,16 @@ import { ThemedTextInput } from '@/components/themed-text-input';
 import { ThemedView } from '@/components/themed-view';
 import { errorMessage } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
+import { getGroupAthletes, removeFromGroup } from '@/lib/athletes-api';
 import { createGroup, deleteGroup, getGroup, updateGroup } from '@/lib/groups-api';
 import { getSchedules } from '@/lib/schedules-api';
-import { Schedule } from '@/lib/types';
+import { Athlete, Schedule } from '@/lib/types';
 import { checkText } from '@/lib/validate';
 
 // Create an athlete group: a name, a description, and (optionally) its weekly schedule.
 // The server makes the invite code; it shows on the Groups list after saving.
-// Opened with ?id=1 it edits group 1: change its active schedule, rename it, or delete it.
+// Opened with ?id=1 it edits group 1: change its active schedule, rename it, see who's in it,
+// remove athletes, or delete it (only once it's empty).
 export default function CreateGroupScreen() {
     const params = useLocalSearchParams<{ id?: string }>();
     const editId = params.id ? Number(params.id) : null;
@@ -22,6 +24,7 @@ export default function CreateGroupScreen() {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [schedules, setSchedules] = useState<Schedule[]>([]);
+    const [members, setMembers] = useState<Athlete[]>([]);   // athletes in this group (edit only)
     const [scheduleId, setScheduleId] = useState<number | null>(null);   // null = no schedule
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
@@ -35,6 +38,7 @@ export default function CreateGroupScreen() {
                 setDescription(group.description);
                 setScheduleId(group.activeSchedule?.id ?? null);
             }));
+            loads.push(getGroupAthletes(editId).then(setMembers));
         }
         Promise.all(loads)
             .catch((e) => setError(errorMessage(e, 'Could not load')))
@@ -57,6 +61,25 @@ export default function CreateGroupScreen() {
             router.back();
         } catch (e) {
             setError(errorMessage(e, 'Could not save'));
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function removeMember(athlete: Athlete) {
+        const ok = await confirmAction(
+            'Remove from group?',
+            `${athlete.displayName} will stop seeing this group's schedule. The app cannot add them back yet.`,
+            'Remove',
+        );
+        if (!ok || editId === null) return;
+        try {
+            setSaving(true);
+            setError('');
+            await removeFromGroup(athlete.id);
+            setMembers(await getGroupAthletes(editId));
+        } catch (e) {
+            setError(errorMessage(e, 'Could not remove'));
         } finally {
             setSaving(false);
         }
@@ -122,6 +145,26 @@ export default function CreateGroupScreen() {
                 {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
 
                 {editId !== null ? (
+                    <>
+                        <ThemedText type="subtitle">Athletes ({members.length})</ThemedText>
+                        {members.length === 0 && !loading ? (
+                            <ThemedText style={styles.hint}>Nobody has joined yet. Share the invite code from the Groups list.</ThemedText>
+                        ) : null}
+                        {members.map((athlete) => (
+                            <ThemedView key={athlete.id} style={styles.memberRow}>
+                                <ThemedView style={styles.grow}>
+                                    <ThemedText>{athlete.displayName}</ThemedText>
+                                    <ThemedText style={styles.hint}>{athlete.email}</ThemedText>
+                                </ThemedView>
+                                <Pressable style={styles.removeButton} onPress={() => removeMember(athlete)} disabled={saving}>
+                                    <ThemedText>Remove</ThemedText>
+                                </Pressable>
+                            </ThemedView>
+                        ))}
+                    </>
+                ) : null}
+
+                {editId !== null ? (
                     <Pressable style={[styles.deleteButton, saving && styles.busy]} onPress={deleteThis} disabled={saving || loading}>
                         <ThemedText>Delete group</ThemedText>
                     </Pressable>
@@ -142,4 +185,7 @@ const styles = StyleSheet.create({
     deleteButton: { backgroundColor: '#ef4444', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24 },
     busy: { opacity: 0.6 },
     error: { color: '#ef4444' },
+    memberRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderWidth: 1, borderColor: 'gray', borderRadius: 8 },
+    grow: { flex: 1 },
+    removeButton: { paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: '#ef4444', borderRadius: 6 },
 });

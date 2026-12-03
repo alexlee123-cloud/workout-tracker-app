@@ -145,3 +145,45 @@ export type ProblemDetail = {
     detail: string;
     errors?: Record<string, string>;
 };
+
+// ---------- Coach: athletes and their progress ----------
+
+// One athlete the coach has. athleteGroup is null after the coach removes them from a group.
+export type Athlete = {
+    id: number;
+    displayName: string;
+    email: string;
+    athleteGroup: AthleteGroup | null;
+};
+
+// One logged session of one exercise, averaged over its sets. Oldest session first.
+export type ExerciseProgress = {
+    exerciseName: string;
+    exerciseDescription: string;
+    barbellExercise: boolean;
+    completedAt: string;                 // when the workout was logged, like "2026-12-01T17:02:00Z"
+    measureType: MeasureType;
+    averagedWeight: number | null;
+    averagedReps: number | null;
+    averagedDistance: number | null;
+    averagedTimeSeconds: number | null;
+};
+
+// The sets an athlete actually did, for one exercise in one session. Same order as ExerciseProgress.
+export type CompletedSet = {
+    id: number;
+    setNumber: number;
+    weight: number | null;
+    reps: number | null;
+    distance: number | null;
+    timeSeconds: number | null;
+};
+
+export type CompletedExercise = {
+    id: number;
+    name: string;
+    description: string;
+    barbellExercise: boolean;
+    measureType: MeasureType;
+    sets: CompletedSet[];
+};
