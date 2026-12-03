@@ -1,4 +1,4 @@
-import { request } from '@/lib/api';
+import { errorMessage, request } from '@/lib/api';
 import { CompletedRoutine, CompletedRoutineRequest, DayOfWeek, Routine, Schedule } from '@/lib/types';
 import { DAYS } from '@/lib/days';
 
@@ -35,4 +35,16 @@ export async function completeRoutine(body: CompletedRoutineRequest): Promise<Co
         body,
         headers: { 'X-Time-Zone': timeZone() },
     });
+}
+
+// Turns the server's "nothing today" errors into friendlier words.
+export function friendlyLoadError(e: unknown): string {
+    const text = errorMessage(e, 'Could not load today');
+    if (/no active schedule/i.test(text)) {
+        return "You're not on a schedule yet. Ask your coach to give your group a schedule.";
+    }
+    if (/no routine for the given day/i.test(text)) {
+        return 'Rest day. Nothing scheduled today, so recover well!';
+    }
+    return text;
 }

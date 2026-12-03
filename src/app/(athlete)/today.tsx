@@ -1,12 +1,15 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/themed-text-input';
 import { ThemedView } from '@/components/themed-view';
-import { completeRoutine, getRoutineForDay, today } from '@/lib/athlete-api';
+import { ApiError, errorMessage } from '@/lib/api';
+import { completeRoutine, friendlyLoadError, getRoutineForDay, today } from '@/lib/athlete-api';
 import { DAY_LABELS } from '@/lib/days';
-import { Exercise, MeasureType, Routine } from '@/lib/types';
+import { CompletedExerciseRequest, Exercise, MeasureType, Routine } from '@/lib/types';
+import { parseWeight, parseWholeNumber } from '@/lib/validate';
 
 // What the athlete types for one set. Text, like the coach's form, turned into numbers on save.
 type SetLog = { weight: string; amount: string };
@@ -19,6 +22,7 @@ export default function TodayScreen() {
     const [logs, setLogs] = useState<SetLog[][]>([]);
     const [message, setMessage] = useState('');   // rest day, errors, or "done"
     const [done, setDone] = useState(false);
+    const [doneText, setDoneText] = useState('✓ Done for today. Nice work!');
     const [saving, setSaving] = useState(false);
 
     const day = today();
@@ -36,7 +40,7 @@ export default function TodayScreen() {
             }))));
         } catch (e) {
             setRoutine(null);
-            setMessage(e instanceof Error ? e.message : 'Could not load today');
+            setMessage(friendlyLoadError(e));
         }
     }, []);
 
@@ -57,32 +61,61 @@ export default function TodayScreen() {
         setLogs(logs.map((sets, i) => (i === exerciseIndex ? [...sets, { weight: '', amount: '' }] : sets)));
     }
 
+    // Checks what the athlete typed and builds what the server wants, or returns an error message.
+    // An exercise with every set left blank is skipped; the server needs at least one exercise.
+    function buildLog(r: Routine): CompletedExerciseRequest[] | string {
+        const result: CompletedExerciseRequest[] = [];
+        for (let i = 0; i < r.exercises.length; i++) {
+            const exercise = r.exercises[i];
+            const filled = (logs[i] ?? []).filter((set) => set.weight.trim() !== '' || set.amount.trim() !== '');
+            if (filled.length === 0) continue;
+            const completedSets = [];
+            for (let j = 0; j < filled.length; j++) {
+                const weight = parseWeight(filled[j].weight);
+                const amount = exercise.measureType === 'REPS'
+                    ? parseWholeNumber(filled[j].amount, 1, 200)
+                    : parseWholeNumber(filled[j].amount, 1);
+                const where = `${exercise.name}, set ${j + 1}`;
+                if (weight === null) return `${where}: weight must be a number (or blank for 0).`;
+                if (amount === null) {
+                    return exercise.measureType === 'REPS'
+                        ? `${where}: reps must be a whole number from 1 to 200.`
+                        : `${where}: ${unitLabel(exercise.measureType)} must be a whole number, 1 or more.`;
+                }
+                completedSets.push({
+                    weight,
+                    reps: exercise.measureType === 'REPS' ? amount : null,
+                    distance: exercise.measureType === 'DISTANCE' ? amount : null,
+                    timeSeconds: exercise.measureType === 'TIME' ? amount : null,
+                });
+            }
+            result.push({ exerciseId: exercise.id, completedSets });
+        }
+        if (result.length === 0) return 'Fill in at least one set before completing.';
+        return result;
+    }
+
     async function complete() {
         if (!routine) return;
+        const completedExercises = buildLog(routine);
+        if (typeof completedExercises === 'string') {
+            setMessage(completedExercises);
+            return;
+        }
         try {
             setSaving(true);
             setMessage('');
-            await completeRoutine({
-                routineId: routine.id,
-                completedExercises: routine.exercises.map((exercise, i) => ({
-                    exerciseId: exercise.id,
-                    // Skip sets left completely empty.
-                    completedSets: logs[i]
-                        .filter((set) => set.weight !== '' || set.amount !== '')
-                        .map((set) => {
-                            const n = set.amount === '' ? null : Number(set.amount);
-                            return {
-                                weight: Number(set.weight) || 0,
-                                reps: exercise.measureType === 'REPS' ? n : null,
-                                distance: exercise.measureType === 'DISTANCE' ? n : null,
-                                timeSeconds: exercise.measureType === 'TIME' ? n : null,
-                            };
-                        }),
-                })),
-            });
+            await completeRoutine({ routineId: routine.id, completedExercises });
+            setDoneText('✓ Done for today. Nice work!');
             setDone(true);
         } catch (e) {
-            setMessage(e instanceof Error ? e.message : 'Could not save');
+            if (e instanceof ApiError && e.status === 409 && /already been completed/i.test(e.message)) {
+                // The server allows one log per day, and today's is already saved.
+                setDoneText("✓ You already logged today's workout. See you next time!");
+                setDone(true);
+            } else {
+                setMessage(errorMessage(e, 'Could not save'));
+            }
         } finally {
             setSaving(false);
         }
@@ -107,20 +140,20 @@ export default function TodayScreen() {
                                 {(logs[i] ?? []).map((set, j) => (
                                     <ThemedView key={j} style={styles.setRow}>
                                         <ThemedText style={styles.setLabel}>Set {j + 1}</ThemedText>
-                                        <TextInput
+                                        <ThemedTextInput
                                             style={styles.input}
                                             value={set.weight}
                                             onChangeText={(text) => update(i, j, 'weight', text)}
                                             placeholder="lb"
-                                            keyboardType="numeric"
+                                            keyboardType="number-pad"
                                             editable={!done}
                                         />
-                                        <TextInput
+                                        <ThemedTextInput
                                             style={styles.input}
                                             value={set.amount}
                                             onChangeText={(text) => update(i, j, 'amount', text)}
                                             placeholder={unitLabel(exercise.measureType)}
-                                            keyboardType="numeric"
+                                            keyboardType="number-pad"
                                             editable={!done}
                                         />
                                         <ThemedText style={styles.unit}>{unitLabel(exercise.measureType)}</ThemedText>
@@ -136,7 +169,7 @@ export default function TodayScreen() {
                         ))}
 
                         {done ? (
-                            <ThemedText type="subtitle" style={styles.doneText}>✓ Done for today. Nice work!</ThemedText>
+                            <ThemedText type="subtitle" style={styles.doneText}>{doneText}</ThemedText>
                         ) : (
                             <Pressable style={styles.button} onPress={complete} disabled={saving}>
                                 <ThemedText>{saving ? 'Saving…' : 'Complete workout'}</ThemedText>
@@ -145,7 +178,10 @@ export default function TodayScreen() {
                     </>
                 ) : null}
 
-                {message ? <ThemedText>{message}</ThemedText> : null}
+                {routine && !done ? (
+                    <ThemedText style={styles.dim}>Leave every set of an exercise blank to skip it.</ThemedText>
+                ) : null}
+                {message ? <ThemedText style={routine ? styles.error : styles.info}>{message}</ThemedText> : null}
             </ScrollView>
         </ThemedView>
     );
@@ -202,11 +238,14 @@ const styles = StyleSheet.create({
     },
     input: {
         flex: 1,
-        color: 'white',
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
         padding: 10,
+    },
+    error: {
+        color: '#ef4444',
+    },
+    info: {
+        fontSize: 18,
+        opacity: 0.8,
     },
     unit: {
         width: 36,

@@ -24,3 +24,14 @@ export function parseWeight(text: string): number | null {
     if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
     return Number(trimmed);
 }
+
+// Loose email check: something@something.something
+export function checkEmail(value: string): string {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? '' : 'Enter a valid email address.';
+}
+
+// Invite codes are UUIDs like 3f2b8c1e-1234-4abc-9def-0123456789ab.
+export function checkInviteCode(value: string): string {
+    const ok = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
+    return ok ? '' : 'That invite code doesn\'t look right. Copy the whole code your coach shared.';
+}

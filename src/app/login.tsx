@@ -1,7 +1,10 @@
 import {useState} from 'react';
-import {TextInput, Pressable, StyleSheet} from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/themed-text-input';
 import { ThemedView } from '@/components/themed-view';
+import { errorMessage } from '@/lib/api';
+import { checkEmail } from '@/lib/validate';
 import { login } from '@/lib/auth-api';
 import { useAuth } from '@/lib/auth';
 import { router } from 'expo-router';
@@ -11,12 +14,13 @@ export default function LoginScreen(){
     const [password, setPassword] = useState('');
     const {signIn } = useAuth();
     const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
 
     return (
         <ThemedView style={styles.container}>
             <ThemedText type = "title">Workout Tracker</ThemedText>
 
-            <TextInput style={styles.input}
+            <ThemedTextInput
                 value = {email}
                 onChangeText={setEmail}
                 placeholder="Email"
@@ -24,7 +28,7 @@ export default function LoginScreen(){
                 keyboardType="email-address"
             />
 
-            <TextInput style={styles.input}
+            <ThemedTextInput
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Password"
@@ -32,21 +36,30 @@ export default function LoginScreen(){
                 autoCapitalize="none"
             />
 
-            <Pressable 
-                style={styles.button}
+            <Pressable
+                style={[styles.button, busy && styles.busy]}
+                disabled={busy}
                 onPress={async () => {
+                    const problem = checkEmail(email) || (password === '' ? 'Enter your password.' : '');
+                    if (problem) {
+                        setError(problem);
+                        return;
+                    }
                     try {
+                        setBusy(true);
                         setError('');
                         const response = await login(email.trim().toLowerCase(), password);
                         signIn(response.accessToken);
                     } catch (e) {
-                        setError(e instanceof Error ? e.message : 'Login failed');
+                        setError(errorMessage(e, 'Login failed'));
+                    } finally {
+                        setBusy(false);
                     }
                 }}>
-                <ThemedText> Log In </ThemedText>
+                <ThemedText>{busy ? 'Logging in…' : 'Log In'}</ThemedText>
             </Pressable>
 
-            {error ? <ThemedText>{error}</ThemedText> : null}
+            {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
 
             <Pressable onPress={() => router.push('/signup')}>
                 <ThemedText style={styles.link}>New here? Sign up</ThemedText>
@@ -64,12 +77,11 @@ const styles = StyleSheet.create({
         gap: 12,                  // space between each item
         justifyContent: 'center',
     },
-    input: {
-        color: 'white',            // white text so it shows on the dark background
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
-        padding: 12,
+    busy: {
+        opacity: 0.6,
+    },
+    error: {
+        color: '#ef4444',
     },
     button: {
         backgroundColor: '#3b82f6', // a medium blue, close to the Expo icon's blue

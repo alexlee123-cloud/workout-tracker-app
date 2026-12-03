@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { getMySchedule, today } from '@/lib/athlete-api';
+import { friendlyLoadError, getMySchedule, today } from '@/lib/athlete-api';
 import { DAYS, DAY_LABELS } from '@/lib/days';
 import { Schedule } from '@/lib/types';
 
@@ -20,7 +20,10 @@ export default function WeekScreen() {
                     setError('');
                     setSchedule(s);
                 })
-                .catch((e) => setError(e instanceof Error ? e.message : 'Could not load your week'));
+                .catch((e) => {
+                    setSchedule(null);
+                    setError(friendlyLoadError(e));
+                });
         }, [])
     );
 

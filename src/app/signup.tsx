@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/themed-text-input';
 import { ThemedView } from '@/components/themed-view';
+import { errorMessage } from '@/lib/api';
+import { checkEmail, checkInviteCode, checkText } from '@/lib/validate';
 import { login, registerAthlete, registerCoach } from '@/lib/auth-api';
 import { useAuth } from '@/lib/auth';
 
@@ -21,6 +24,15 @@ export default function SignUpScreen() {
     const [saving, setSaving] = useState(false);
 
     async function signUp() {
+        const problem =
+            (accountType === 'ATHLETE' ? checkInviteCode(inviteCode) : '') ||
+            checkText(displayName, 'Your name', 100) ||
+            checkEmail(email) ||
+            (password.length < 8 || password.length > 128 ? 'Password must be 8 to 128 characters.' : '');
+        if (problem) {
+            setError(problem);
+            return;
+        }
         try {
             setSaving(true);
             setError('');
@@ -34,7 +46,7 @@ export default function SignUpScreen() {
             const response = await login(cleanEmail, password);
             signIn(response.accessToken);
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Sign up failed');
+            setError(errorMessage(e, 'Sign up failed'));
         } finally {
             setSaving(false);
         }
@@ -56,8 +68,7 @@ export default function SignUpScreen() {
                 </ThemedView>
 
                 {accountType === 'ATHLETE' ? (
-                    <TextInput
-                        style={styles.input}
+                    <ThemedTextInput
                         value={inviteCode}
                         onChangeText={setInviteCode}
                         placeholder="Invite code from your coach"
@@ -66,22 +77,19 @@ export default function SignUpScreen() {
                     />
                 ) : null}
 
-                <TextInput
-                    style={styles.input}
+                <ThemedTextInput
                     value={displayName}
                     onChangeText={setDisplayName}
                     placeholder="Your name"
                 />
-                <TextInput
-                    style={styles.input}
+                <ThemedTextInput
                     value={email}
                     onChangeText={setEmail}
                     placeholder="Email"
                     autoCapitalize="none"
                     keyboardType="email-address"
                 />
-                <TextInput
-                    style={styles.input}
+                <ThemedTextInput
                     value={password}
                     onChangeText={setPassword}
                     placeholder="Password (8+ characters)"
@@ -93,7 +101,7 @@ export default function SignUpScreen() {
                     <ThemedText>{saving ? 'Creating account…' : 'Sign up'}</ThemedText>
                 </Pressable>
 
-                {error ? <ThemedText>{error}</ThemedText> : null}
+                {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
             </ScrollView>
         </ThemedView>
     );
@@ -123,12 +131,8 @@ const styles = StyleSheet.create({
     chipSelected: {
         backgroundColor: '#3b82f6',
     },
-    input: {
-        color: 'white',
-        borderWidth: 1,
-        borderColor: 'gray',
-        borderRadius: 8,
-        padding: 12,
+    error: {
+        color: '#ef4444',
     },
     button: {
         backgroundColor: '#3b82f6',
