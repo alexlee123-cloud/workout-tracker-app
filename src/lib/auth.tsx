@@ -9,7 +9,7 @@
 //   3. The root layout shows the login screen when isLoggedIn is false,
 //      and the tabs when it's true. It switches automatically.
 //   4. The token is saved on the device (token-storage.ts), so reopening the
-//      app keeps you logged in until the token expires (60 minutes).
+//      app keeps you logged in until the token expires (7 days).
 
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 

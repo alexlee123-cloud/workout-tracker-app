@@ -9,6 +9,7 @@ import { getAthletes } from '@/lib/athletes-api';
 import { useAuth } from '@/lib/auth';
 import { getMe } from '@/lib/auth-api';
 import { Athlete } from '@/lib/types';
+import { ScreenTop } from '@/constants/theme';
 
 // Coach Home: a welcome, and every athlete who joined with one of your invite codes.
 // Tap an athlete to see their group and their progress on each exercise.
@@ -88,7 +89,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    container: { padding: 16, paddingTop: 80, paddingBottom: 140, gap: 10 },
+    container: { padding: 16, paddingTop: ScreenTop, paddingBottom: 140, gap: 10 },
     dim: { opacity: 0.7 },
     error: { color: '#ef4444' },
     card: { padding: 12, borderWidth: 1, borderColor: 'gray', borderRadius: 8, gap: 2 },

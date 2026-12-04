@@ -21,6 +21,7 @@ const styles = StyleSheet.create({
         borderColor: 'gray',
         borderRadius: 8,
         padding: 12,
+        minWidth: 0,   // lets two boxes share a row in a narrow browser window
     },
     disabled: {
         opacity: 0.6,

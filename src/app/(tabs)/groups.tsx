@@ -6,6 +6,7 @@ import { ThemedView } from '@/components/themed-view';
 import { GroupCard } from '@/components/group-card';
 import { AthleteGroup } from '@/lib/types';
 import { getGroups } from '@/lib/groups-api';
+import { ScreenTop } from '@/constants/theme';
 
 // Same pattern as the Exercises tab, for athlete groups.
 export default function GroupsScreen() {
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     },
     container: {
         flex: 1,
-        paddingTop: 80,
+        paddingTop: ScreenTop,
         padding: 12,
     },
     button: {

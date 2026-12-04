@@ -12,6 +12,7 @@ import { getRoutines } from '@/lib/routines-api';
 import { createSchedule, deleteSchedule, getSchedule, updateSchedule } from '@/lib/schedules-api';
 import { DayOfWeek, Routine } from '@/lib/types';
 import { checkText } from '@/lib/validate';
+import { FormTop } from '@/constants/theme';
 
 // The schedule builder: a name, a description, and a routine for each weekday.
 // Tap a day to open its choices, then pick a routine or Rest. The schedule repeats every week.
@@ -25,6 +26,8 @@ export default function CreateScheduleScreen() {
     const [routines, setRoutines] = useState<Routine[]>([]);
     // Which routine (by id) goes on which day. A day that's missing is a rest day.
     const [routineIdsByDay, setRoutineIdsByDay] = useState<Partial<Record<DayOfWeek, number>>>({});
+    // Optional start/end dates. The form doesn't edit them, but keeps them so saving doesn't erase them.
+    const [dates, setDates] = useState<{ startDate: string | null; endDate: string | null }>({ startDate: null, endDate: null });
     const [openDay, setOpenDay] = useState<DayOfWeek | null>(null);   // the day whose choices are showing
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
@@ -36,6 +39,7 @@ export default function CreateScheduleScreen() {
             loads.push(getSchedule(editId).then((schedule) => {
                 setName(schedule.name);
                 setDescription(schedule.description);
+                setDates({ startDate: schedule.startDate ?? null, endDate: schedule.endDate ?? null });
                 // The server sends whole routines per day; the form only needs their ids.
                 const ids: Partial<Record<DayOfWeek, number>> = {};
                 for (const day of DAYS) {
@@ -71,7 +75,7 @@ export default function CreateScheduleScreen() {
             || (Object.keys(routineIdsByDay).length === 0 ? 'Put a routine on at least one day.' : '');
         if (problem) return setError(problem);
 
-        const body = { name: name.trim(), description: description.trim(), routineIdsByDay };
+        const body = { name: name.trim(), description: description.trim(), routineIdsByDay, ...dates };
         try {
             setSaving(true);
             setError('');
@@ -173,7 +177,7 @@ export default function CreateScheduleScreen() {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    container: { flexGrow: 1, padding: 16, paddingTop: 130, paddingBottom: 60, gap: 12 },
+    container: { flexGrow: 1, padding: 16, paddingTop: FormTop, paddingBottom: 60, gap: 12 },
     hint: { opacity: 0.5 },
     dayBlock: { borderWidth: 1, borderColor: 'gray', borderRadius: 8 },
     dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },

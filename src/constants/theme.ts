@@ -63,3 +63,10 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+// Space above a screen's content. Phones need room for the status bar / header;
+// on the web the sidebar and browser chrome already take care of that.
+export const ScreenTop = Platform.select({ web: 24, default: 80 });
+export const FormTop = Platform.select({ web: 24, default: 130 });
+// The web is wide, so keep text and forms from stretching across the whole monitor.
+export const WebMaxWidth = 1100;

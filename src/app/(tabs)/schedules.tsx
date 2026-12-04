@@ -6,6 +6,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ScheduleCard } from '@/components/schedule-card';
 import { Schedule } from '@/lib/types';
 import { getSchedules } from '@/lib/schedules-api';
+import { ScreenTop } from '@/constants/theme';
 
 // Same pattern as the Exercises tab, for weekly schedules.
 export default function SchedulesScreen() {
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     },
     container: {
         flex: 1,
-        paddingTop: 80,
+        paddingTop: ScreenTop,
         padding: 12,
     },
     button: {

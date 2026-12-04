@@ -11,6 +11,7 @@ import { getExercises } from '@/lib/exercises-api';
 import { createRoutine, deleteRoutine, getRoutine, updateRoutine } from '@/lib/routines-api';
 import { Exercise } from '@/lib/types';
 import { checkText } from '@/lib/validate';
+import { FormTop } from '@/constants/theme';
 
 // The routine builder: a name, a description, and exercises picked in order.
 // Tap an exercise in "Your exercises" to add it to the end of the routine.
@@ -167,7 +168,7 @@ export default function CreateRoutineScreen() {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    container: { flexGrow: 1, padding: 16, paddingTop: 130, paddingBottom: 60, gap: 12 },
+    container: { flexGrow: 1, padding: 16, paddingTop: FormTop, paddingBottom: 60, gap: 12 },
     hint: { opacity: 0.6 },
     pickedRow: {
         flexDirection: 'row',

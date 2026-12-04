@@ -44,6 +44,8 @@ export type Schedule = {
     id: number;
     name: string;
     description: string;
+    startDate: string | null;    // optional "2026-12-01"; outside these dates the schedule isn't running
+    endDate: string | null;
     // Java: Map<DayOfWeek, RoutineResponse>. A map is an object whose keys are days.
     // Partial<...> means "not every day has to be there" (a missing day = rest day).
     routinesByDay: Partial<Record<DayOfWeek, Routine>>;
@@ -90,6 +92,8 @@ export type ScheduleRequest = {
     name: string;
     description: string;
     routineIdsByDay: Partial<Record<DayOfWeek, number>>;
+    startDate?: string | null;   // PUT replaces everything, so send these back when editing
+    endDate?: string | null;
 };
 
 export type AthleteGroupRequest = {

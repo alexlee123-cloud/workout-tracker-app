@@ -6,6 +6,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ExerciseCard } from '@/components/exercise-card';
 import { Exercise } from '@/lib/types';
 import { getExercises } from '@/lib/exercises-api';
+import { ScreenTop } from '@/constants/theme';
 
 export default function ExercisesScreen(){
 
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
     },
         container: {
         flex: 1,
-        paddingTop: 80,
+        paddingTop: ScreenTop,
         padding: 12
         },
         button: {

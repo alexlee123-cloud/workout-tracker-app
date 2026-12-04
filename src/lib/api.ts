@@ -4,6 +4,7 @@
 // so the server address, login token, and error handling live in just this file.
 
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 import { ProblemDetail } from '@/lib/types';
 
@@ -14,8 +15,12 @@ import { ProblemDetail } from '@/lib/types';
 // Expo already knows it: the QR code points the phone at your Mac (e.g. "192.168.1.116:8081").
 // We take that address and swap Expo's port (8081) for the backend's (8080).
 // When the app is hosted on a real server later, set FIXED_SERVER_URL instead.
+// In a web browser, the page itself was loaded from the Mac, so use the page's own host name.
 const FIXED_SERVER_URL: string | null = null;
-const macAddress = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
+const macAddress =
+    Platform.OS === 'web' && typeof window !== 'undefined'
+        ? window.location.hostname
+        : Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost';
 export const API_BASE_URL = FIXED_SERVER_URL ?? `http://${macAddress}:8080`;
 
 // true  = screens get fake data, no server needed (what we use until goal 8)
@@ -87,7 +92,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     } catch {
         clearTimeout(timer);
         // No reply at all: server not running, wrong address, or no Wi-Fi.
-        throw new ApiError(0, "Can't reach the server. Is it running, and is the address right?");
+        // In a browser this is also what a CORS block looks like (see the README note on CORS_ALLOWED_ORIGINS).
+        throw new ApiError(
+            0,
+            Platform.OS === 'web'
+                ? "Can't reach the server. Is it running with CORS_ALLOWED_ORIGINS set to this page's address?"
+                : "Can't reach the server. Is it running, and is the address right?",
+        );
     }
     clearTimeout(timer);
 
@@ -97,7 +108,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
     if (!response.ok) {
         const problem = data as Partial<ProblemDetail> | null;
-        // 401 means "not allowed". If we sent a token, it has expired (tokens last 60 minutes).
+        // 401 means "not allowed". If we sent a token, it has expired (tokens last 7 days).
         // If we didn't (like on the login screen), the email or password was wrong.
         if (response.status === 401) {
             if (authToken) {

@@ -7,6 +7,7 @@ import { ThemedView } from '@/components/themed-view';
 import { friendlyLoadError, getMySchedule, today } from '@/lib/athlete-api';
 import { DAYS, DAY_LABELS } from '@/lib/days';
 import { Schedule } from '@/lib/types';
+import { ScreenTop } from '@/constants/theme';
 
 // The athlete's week: each day's routine and its exercises. Today is highlighted.
 export default function WeekScreen() {
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
     },
     container: {
         padding: 12,
-        paddingTop: 80,
+        paddingTop: ScreenTop,
         paddingBottom: 140,   // room to scroll above the tab bar
         gap: 8,
     },

@@ -10,6 +10,7 @@ import { completeRoutine, friendlyLoadError, getRoutineForDay, today } from '@/l
 import { DAY_LABELS } from '@/lib/days';
 import { CompletedExerciseRequest, Exercise, MeasureType, Routine } from '@/lib/types';
 import { parseWeight, parseWholeNumber } from '@/lib/validate';
+import { ScreenTop } from '@/constants/theme';
 
 // What the athlete types for one set. Text, like the coach's form, turned into numbers on save.
 type SetLog = { weight: string; amount: string };
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
     },
     container: {
         padding: 12,
-        paddingTop: 80,
+        paddingTop: ScreenTop,
         paddingBottom: 140,   // room to scroll above the tab bar
         gap: 10,
     },

@@ -9,6 +9,7 @@ import { getAthletes, getCompletedSets, getProgress, removeFromGroup } from '@/l
 import { confirmAction } from '@/lib/confirm';
 import { getExercises } from '@/lib/exercises-api';
 import { Athlete, CompletedSet, Exercise, ExerciseProgress, MeasureType } from '@/lib/types';
+import { FormTop } from '@/constants/theme';
 
 // One logged session: the date and averages, plus the sets they actually did.
 type Session = { progress: ExerciseProgress; sets: CompletedSet[] };
@@ -185,7 +186,7 @@ function formatDate(iso: string): string {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    container: { padding: 16, paddingTop: 130, paddingBottom: 60, gap: 10 },
+    container: { padding: 16, paddingTop: FormTop, paddingBottom: 60, gap: 10 },
     dim: { opacity: 0.7 },
     error: { color: '#ef4444' },
     card: { padding: 12, borderWidth: 1, borderColor: 'gray', borderRadius: 8, gap: 4 },

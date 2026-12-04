@@ -8,6 +8,7 @@ import { errorMessage } from '@/lib/api';
 import { checkEmail, checkInviteCode, checkText } from '@/lib/validate';
 import { login, registerAthlete, registerCoach } from '@/lib/auth-api';
 import { useAuth } from '@/lib/auth';
+import { FormTop } from '@/constants/theme';
 
 type AccountType = 'COACH' | 'ATHLETE';
 
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     container: {
         flexGrow: 1,
         padding: 24,
-        paddingTop: 130,
+        paddingTop: FormTop,
         gap: 12,
     },
     row: {

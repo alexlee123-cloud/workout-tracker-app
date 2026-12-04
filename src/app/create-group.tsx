@@ -12,6 +12,7 @@ import { createGroup, deleteGroup, getGroup, updateGroup } from '@/lib/groups-ap
 import { getSchedules } from '@/lib/schedules-api';
 import { Athlete, Schedule } from '@/lib/types';
 import { checkText } from '@/lib/validate';
+import { FormTop } from '@/constants/theme';
 
 // Create an athlete group: a name, a description, and (optionally) its weekly schedule.
 // The server makes the invite code; it shows on the Groups list after saving.
@@ -176,7 +177,7 @@ export default function CreateGroupScreen() {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    container: { flexGrow: 1, padding: 16, paddingTop: 130, paddingBottom: 60, gap: 12 },
+    container: { flexGrow: 1, padding: 16, paddingTop: FormTop, paddingBottom: 60, gap: 12 },
     hint: { opacity: 0.6 },
     choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: { borderWidth: 1, borderColor: 'gray', borderRadius: 8, padding: 10 },

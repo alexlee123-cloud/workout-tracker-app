@@ -6,6 +6,7 @@ import { ThemedView } from '@/components/themed-view';
 import { RoutineCard } from '@/components/routine-card';
 import { Routine } from '@/lib/types';
 import { getRoutines } from '@/lib/routines-api';
+import { ScreenTop } from '@/constants/theme';
 
 // Same pattern as the Exercises tab, for routines.
 export default function RoutinesScreen() {
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     },
     container: {
         flex: 1,
-        paddingTop: 80,
+        paddingTop: ScreenTop,
         padding: 12,
     },
     button: {

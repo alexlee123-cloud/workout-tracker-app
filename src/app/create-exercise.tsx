@@ -10,6 +10,7 @@ import { confirmAction } from '@/lib/confirm';
 import { createExercise, deleteExercise, getExercise, updateExercise } from '@/lib/exercises-api';
 import { ExerciseSet, ExerciseSetRequest, MeasureType } from '@/lib/types';
 import { checkText, parseWeight, parseWholeNumber } from '@/lib/validate';
+import { FormTop } from '@/constants/theme';
 
 // What the coach types for one set. `notes` isn't shown, but we keep it so editing doesn't erase it.
 type SetInput = { weight: string; amount: string; notes: string | null };
@@ -223,7 +224,7 @@ function amountOf(measureType: MeasureType, set: ExerciseSet): number | null {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    container: { flexGrow: 1, padding: 16, paddingTop: 130, paddingBottom: 60, gap: 12 },
+    container: { flexGrow: 1, padding: 16, paddingTop: FormTop, paddingBottom: 60, gap: 12 },
     row: { flexDirection: 'row', gap: 8 },
     center: { alignItems: 'center' },
     grow: { flex: 1 },
