@@ -134,11 +134,14 @@ export type CompletedRoutineRequest = {
     completedExercises: CompletedExerciseRequest[];
 };
 
+// One logged workout. completedOn is the athlete's own calendar day ("2026-12-04").
 export type CompletedRoutine = {
     id: number;
     name: string;
     description: string;
     completedAt: string;         // a date-time like "2026-11-15T17:02:00Z"
+    completedOn: string;
+    exercises: CompletedExercise[];
 };
 
 // ---------- Errors ----------
@@ -183,6 +186,15 @@ export type CompletedSet = {
     timeSeconds: number | null;
 };
 
+// What the coach had planned for one set when the athlete logged it.
+export type PlannedSet = {
+    setNumber: number;
+    weight: number | null;
+    reps: number | null;
+    distance: number | null;
+    timeSeconds: number | null;
+};
+
 export type CompletedExercise = {
     id: number;
     name: string;
@@ -190,4 +202,12 @@ export type CompletedExercise = {
     barbellExercise: boolean;
     measureType: MeasureType;
     sets: CompletedSet[];
+    plannedSets: PlannedSet[];   // empty for workouts logged before the backend recorded plans
+};
+
+// One athlete in a group, and their workout log for the chosen day (null = not logged).
+export type GroupAttendance = {
+    athleteId: number;
+    displayName: string;
+    completedRoutine: CompletedRoutine | null;
 };
