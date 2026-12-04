@@ -6,9 +6,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedTextInput } from '@/components/themed-text-input';
 import { ThemedView } from '@/components/themed-view';
 import { ApiError, errorMessage } from '@/lib/api';
-import { completeRoutine, friendlyLoadError, getRoutineForDay, today } from '@/lib/athlete-api';
-import { DAY_LABELS } from '@/lib/days';
-import { CompletedExerciseRequest, Exercise, MeasureType, Routine } from '@/lib/types';
+import { WorkoutLogCard } from '@/components/workout-log-card';
+import { confirmAction } from '@/lib/confirm';
+import { completeRoutine, deleteMyWorkout, friendlyLoadError, getMyWorkouts, getRoutineForDay, today } from '@/lib/athlete-api';
+import { DAY_LABELS, toIsoDate } from '@/lib/days';
+import { CompletedExerciseRequest, CompletedRoutine, Exercise, MeasureType, Routine } from '@/lib/types';
 import { parseWeight, parseWholeNumber } from '@/lib/validate';
 import { ScreenTop } from '@/constants/theme';
 
@@ -25,6 +27,8 @@ export default function TodayScreen() {
     const [done, setDone] = useState(false);
     const [doneText, setDoneText] = useState('✓ Done for today. Nice work!');
     const [saving, setSaving] = useState(false);
+    // Today's saved log, if there is one (then we show it instead of the form).
+    const [todayLog, setTodayLog] = useState<CompletedRoutine | null>(null);
 
     const day = today();
 
@@ -32,6 +36,18 @@ export default function TodayScreen() {
         try {
             setMessage('');
             setDone(false);
+            setTodayLog(null);
+            // Already logged today? Then show that log. (If this check fails, just show the form.)
+            getMyWorkouts()
+                .then((workouts) => {
+                    const mine = workouts.find((w) => w.completedOn === toIsoDate(new Date())) ?? null;
+                    setTodayLog(mine);
+                    if (mine) {
+                        setDoneText("✓ You logged today's workout. Nice work!");
+                        setDone(true);
+                    }
+                })
+                .catch(() => {});
             const r = await getRoutineForDay(today());
             setRoutine(r);
             // Start each set at the coach's target.
@@ -106,9 +122,10 @@ export default function TodayScreen() {
         try {
             setSaving(true);
             setMessage('');
-            await completeRoutine({ routineId: routine.id, completedExercises });
+            const saved = await completeRoutine({ routineId: routine.id, completedExercises });
             setDoneText('✓ Done for today. Nice work!');
             setDone(true);
+            setTodayLog(saved.exercises ? saved : null);
         } catch (e) {
             if (e instanceof ApiError && e.status === 409 && /already been completed/i.test(e.message)) {
                 // The server allows one log per day, and today's is already saved.
@@ -122,13 +139,39 @@ export default function TodayScreen() {
         }
     }
 
+    // Deletes today's log so the athlete can fill it in again (e.g. they typed something wrong).
+    async function redo() {
+        if (!todayLog) return;
+        const ok = await confirmAction('Redo today?', "Today's log will be deleted so you can log it again.", 'Delete and redo');
+        if (!ok) return;
+        try {
+            setSaving(true);
+            await deleteMyWorkout(todayLog.id);
+            await load();
+        } catch (e) {
+            setMessage(errorMessage(e, 'Could not delete'));
+        } finally {
+            setSaving(false);
+        }
+    }
+
     return (
         <ThemedView style={styles.screen}>
             <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
                 <ThemedText type="title">Today</ThemedText>
                 <ThemedText style={styles.dim}>{DAY_LABELS[day]}</ThemedText>
 
-                {routine ? (
+                {todayLog ? (
+                    <>
+                        <ThemedText type="subtitle" style={styles.doneText}>{doneText}</ThemedText>
+                        <WorkoutLogCard workout={todayLog} />
+                        <Pressable style={styles.smallButton} onPress={redo} disabled={saving}>
+                            <ThemedText>Made a mistake? Redo today&apos;s log</ThemedText>
+                        </Pressable>
+                    </>
+                ) : null}
+
+                {routine && !todayLog ? (
                     <>
                         <ThemedText type="subtitle">{routine.name}</ThemedText>
                         {routine.description ? <ThemedText style={styles.dim}>{routine.description}</ThemedText> : null}
@@ -146,7 +189,7 @@ export default function TodayScreen() {
                                             value={set.weight}
                                             onChangeText={(text) => update(i, j, 'weight', text)}
                                             placeholder="lb"
-                                            keyboardType="number-pad"
+                                            keyboardType="decimal-pad"
                                             editable={!done}
                                         />
                                         <ThemedTextInput
@@ -179,7 +222,7 @@ export default function TodayScreen() {
                     </>
                 ) : null}
 
-                {routine && !done ? (
+                {routine && !done && !todayLog ? (
                     <ThemedText style={styles.dim}>Leave every set of an exercise blank to skip it.</ThemedText>
                 ) : null}
                 {message ? <ThemedText style={routine ? styles.error : styles.info}>{message}</ThemedText> : null}

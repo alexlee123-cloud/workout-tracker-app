@@ -1,5 +1,5 @@
 import { errorMessage, request } from '@/lib/api';
-import { CompletedRoutine, CompletedRoutineRequest, DayOfWeek, Routine, Schedule } from '@/lib/types';
+import { AthleteGroup, CompletedRoutine, CompletedRoutineRequest, DayOfWeek, Routine, Schedule } from '@/lib/types';
 import { DAYS } from '@/lib/days';
 
 // The athlete's group schedule (the whole week).
@@ -43,8 +43,26 @@ export function friendlyLoadError(e: unknown): string {
     if (/no active schedule/i.test(text)) {
         return "You're not on a schedule yet. Ask your coach to give your group a schedule.";
     }
+    if (/not running on/i.test(text)) {
+        return "Your group's schedule isn't running today (it has start/end dates).";
+    }
     if (/no routine for the given day/i.test(text)) {
         return 'Rest day. Nothing scheduled today, so recover well!';
     }
     return text;
+}
+
+// Every workout I logged, newest first.
+export async function getMyWorkouts(): Promise<CompletedRoutine[]> {
+    return request<CompletedRoutine[]>('/api/athlete/completed-routines');
+}
+
+// Deletes one of my logged workouts. Deleting today's frees the day so I can log it again.
+export async function deleteMyWorkout(id: number): Promise<void> {
+    await request<unknown>(`/api/athlete/completed-routines/${id}`, { method: 'DELETE' });
+}
+
+// Joins (or switches to) another of my coach's groups with its invite code.
+export async function joinGroup(inviteCode: string): Promise<AthleteGroup> {
+    return request<AthleteGroup>('/api/athlete/group/join', { method: 'POST', body: { inviteCode } });
 }

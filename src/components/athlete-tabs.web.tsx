@@ -8,6 +8,7 @@ export default function AthleteTabs() {
             tabs={[
                 { name: 'today', href: '/today', label: 'Today' },
                 { name: 'week', href: '/week', label: 'Week' },
+                { name: 'history', href: '/history', label: 'History' },
                 { name: 'account', href: '/account', label: 'Account' },
             ]}
         />

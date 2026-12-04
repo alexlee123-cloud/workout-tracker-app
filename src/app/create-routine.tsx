@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
@@ -20,6 +20,7 @@ import { FormTop } from '@/constants/theme';
 export default function CreateRoutineScreen() {
     const params = useLocalSearchParams<{ id?: string }>();
     const editId = params.id ? Number(params.id) : null;
+    const wide = useWindowDimensions().width >= 900;
 
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
@@ -119,36 +120,42 @@ export default function CreateRoutineScreen() {
                     maxLength={500}
                 />
 
-                <ThemedText type="subtitle">Routine ({picked.length})</ThemedText>
-                {picked.length === 0 ? (
-                    <ThemedText style={styles.hint}>Tap exercises below to add them in order.</ThemedText>
-                ) : null}
-                {picked.map((exercise, index) => (
-                    <ThemedView key={exercise.id} style={styles.pickedRow}>
-                        <ThemedText style={styles.grow}>
-                            {index + 1}. {exercise.name}
-                        </ThemedText>
-                        <Pressable style={styles.smallButton} onPress={() => moveUp(index)}>
-                            <ThemedText>↑</ThemedText>
-                        </Pressable>
-                        <Pressable style={styles.smallButton} onPress={() => remove(index)}>
-                            <ThemedText>✕</ThemedText>
-                        </Pressable>
+                {/* Wide screen (web): the routine on the left, your exercises on the right. */}
+                <ThemedView style={wide ? styles.columns : styles.stack}>
+                    <ThemedView style={wide ? styles.column : styles.stack}>
+                        <ThemedText type="subtitle">Routine ({picked.length})</ThemedText>
+                        {picked.length === 0 ? (
+                            <ThemedText style={styles.hint}>Tap an exercise under "Your exercises" to add it, in order.</ThemedText>
+                        ) : null}
+                        {picked.map((exercise, index) => (
+                            <ThemedView key={exercise.id} style={styles.pickedRow}>
+                                <ThemedText style={styles.grow}>
+                                    {index + 1}. {exercise.name}
+                                </ThemedText>
+                                <Pressable style={styles.smallButton} onPress={() => moveUp(index)}>
+                                    <ThemedText>↑</ThemedText>
+                                </Pressable>
+                                <Pressable style={styles.smallButton} onPress={() => remove(index)}>
+                                    <ThemedText>✕</ThemedText>
+                                </Pressable>
+                            </ThemedView>
+                        ))}
                     </ThemedView>
-                ))}
-
-                <ThemedText type="subtitle">Your exercises</ThemedText>
-                {available.map((exercise) => (
-                    <Pressable key={exercise.id} style={styles.libraryRow} onPress={() => add(exercise)}>
-                        <ThemedText>+ {exercise.name}</ThemedText>
-                    </Pressable>
-                ))}
-                {!loading && library.length === 0 ? (
-                    <ThemedText style={styles.hint}>You have no exercises yet. Make some in the Exercises tab first.</ThemedText>
-                ) : null}
-                {library.length > 0 && available.length === 0 ? (
-                    <ThemedText style={styles.hint}>All your exercises are in this routine.</ThemedText>
-                ) : null}
+                    <ThemedView style={wide ? styles.column : styles.stack}>
+                        <ThemedText type="subtitle">Your exercises</ThemedText>
+                        {available.map((exercise) => (
+                            <Pressable key={exercise.id} style={styles.libraryRow} onPress={() => add(exercise)}>
+                                <ThemedText>+ {exercise.name}</ThemedText>
+                            </Pressable>
+                        ))}
+                        {!loading && library.length === 0 ? (
+                            <ThemedText style={styles.hint}>You have no exercises yet. Make some in the Exercises tab first.</ThemedText>
+                        ) : null}
+                        {library.length > 0 && available.length === 0 ? (
+                            <ThemedText style={styles.hint}>All your exercises are in this routine.</ThemedText>
+                        ) : null}
+                    </ThemedView>
+                </ThemedView>
 
                 <Pressable style={[styles.button, saving && styles.busy]} onPress={save} disabled={saving || loading}>
                     <ThemedText>{saving ? 'Saving…' : 'Save'}</ThemedText>
@@ -168,6 +175,9 @@ export default function CreateRoutineScreen() {
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
+    columns: { flexDirection: 'row', gap: 24, alignItems: 'flex-start' },
+    column: { flex: 1, minWidth: 0, gap: 12 },
+    stack: { gap: 12 },
     container: { flexGrow: 1, padding: 16, paddingTop: FormTop, paddingBottom: 60, gap: 12 },
     hint: { opacity: 0.6 },
     pickedRow: {

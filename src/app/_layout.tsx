@@ -77,6 +77,13 @@ function RootNavigator() {
       <Stack.Protected guard={isAthlete}>
         <Stack.Screen name="(athlete)" />
       </Stack.Protected>
+      {/* Anyone logged in: change password (linked from coach Home and athlete Account). */}
+      <Stack.Protected guard={isLoggedIn}>
+        <Stack.Screen
+          name="change-password"
+          options={{ ...webNarrowPage, headerShown: true, title: 'Change password', headerBackTitle: 'Back' }}
+        />
+      </Stack.Protected>
       {/* Logged out: login and sign-up. */}
       <Stack.Protected guard={!isLoggedIn}>
         <Stack.Screen name="login" options={webNarrowPage} />

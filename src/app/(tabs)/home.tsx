@@ -78,6 +78,10 @@ export default function HomeScreen() {
                     </Pressable>
                 ))}
 
+                <Pressable style={styles.outline} onPress={() => router.push('/change-password')}>
+                    <ThemedText>Change password</ThemedText>
+                </Pressable>
+
                 {/* signOut() flips isLoggedIn to false, and the root layout swaps in the login screen. */}
                 <Pressable style={styles.logout} onPress={() => signOut()}>
                     <ThemedText>Log out</ThemedText>
@@ -94,5 +98,6 @@ const styles = StyleSheet.create({
     error: { color: '#ef4444' },
     card: { padding: 12, borderWidth: 1, borderColor: 'gray', borderRadius: 8, gap: 2 },
     cardTitle: { fontSize: 18 },
-    logout: { backgroundColor: '#ef4444', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24 },
+    outline: { padding: 14, borderWidth: 1, borderColor: 'gray', borderRadius: 8, alignItems: 'center', marginTop: 24 },
+    logout: { backgroundColor: '#ef4444', padding: 14, borderRadius: 8, alignItems: 'center' },
 });

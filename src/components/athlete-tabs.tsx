@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
-// The athlete's tabs: today's workout, the week, and their account.
+// The athlete's tabs: today's workout, the week, their history, and their account.
 export default function AthleteTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
@@ -26,6 +26,15 @@ export default function AthleteTabs() {
         <NativeTabs.Trigger.Label>Week</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: 'calendar', selected: 'calendar' }}
+          src={require('@/assets/images/tabIcons/explore.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="history">
+        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'clock.arrow.circlepath', selected: 'clock.arrow.circlepath' }}
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"
         />

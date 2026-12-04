@@ -20,3 +20,8 @@ export async function registerAthlete(body: RegisterAthleteRequest): Promise<voi
 export async function getMe(): Promise<User> {
     return request<User>('/api/auth/me');
 }
+
+// Changes the logged-in user's password. A wrong current password comes back as an error message.
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await request<unknown>('/api/auth/me/password', { method: 'PUT', body: { currentPassword, newPassword } });
+}
